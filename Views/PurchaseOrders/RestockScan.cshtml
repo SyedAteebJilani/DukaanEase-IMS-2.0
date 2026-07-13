@@ -1,0 +1,115 @@
+@{
+    ViewData["Title"] = "Scan-to-Receive";
+    var product = ViewBag.Product as DukaanEase.Models.Product;
+    var openPoItems = ViewBag.OpenPoItems as IEnumerable<DukaanEase.Models.PurchaseOrderItem>;
+}
+
+<h2>Scan-to-Receive</h2>
+
+<div class="row">
+    <div class="col-md-5">
+        <div class="card mb-3">
+            <div class="card-header bg-warning">
+                <h4>Scan Product QR</h4>
+            </div>
+            <div class="card-body text-center">
+                <div class="scanner-container mb-3">
+                    <div id="reader" style="width: 100%;"></div>
+                </div>
+                <hr />
+                <p>Or select product manually:</p>
+                <form method="get" action="/PurchaseOrders/RestockScan">
+                    <div class="input-group">
+                        <input type="number" name="productId" class="form-control" placeholder="Product ID" />
+                        <button type="submit" class="btn btn-primary">Find Open POs</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-7">
+        @if (product != null)
+        {
+            <div class="card border-info mb-3">
+                <div class="card-header bg-info text-white">
+                    <h4>@product.Name</h4>
+                </div>
+                <div class="card-body">
+                    <p><strong>Current Stock:</strong> @product.StockQuantity</p>
+                    <p><strong>Low Stock Threshold:</strong> @product.LowStockThreshold</p>
+                </div>
+            </div>
+
+            @if (openPoItems != null && openPoItems.Any())
+            {
+                <div class="alert alert-success p-3 p-md-4">
+                    <h4 class="mb-3">Open Purchase Orders Found</h4>
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle mb-0">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>PO ID</th>
+                                    <th>Ordered</th>
+                                    <th>Received</th>
+                                    <th>Pending</th>
+                                    <th style="min-width: 160px;">Action</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var item in openPoItems)
+                                {
+                                    int pending = item.OrderedQuantity - item.ReceivedQuantity;
+                                    <tr>
+                                        <td class="fw-bold text-primary">#PO-@item.PurchaseOrderId</td>
+                                        <td>@item.OrderedQuantity</td>
+                                        <td>@item.ReceivedQuantity</td>
+                                        <td class="text-danger fw-bold">@pending</td>
+                                        <td>
+                                            <form method="post" action="/PurchaseOrders/ReceiveItem">
+                                                <input type="hidden" name="poItemId" value="@item.Id" />
+                                                <div class="input-group input-group-sm flex-nowrap">
+                                                    <input type="number" name="receivedQty" class="form-control" max="@pending" min="1" value="@pending" required />
+                                                    <button type="submit" class="btn btn-success">Receive</button>
+                                                </div>
+                                            </form>
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            }
+            else
+            {
+                <div class="alert alert-warning">
+                    No open Purchase Orders found for this product.
+                </div>
+            }
+        }
+        else
+        {
+            <div class="alert alert-secondary">
+                Scan a Product QR code or enter an ID to find matching open Purchase OrdePKR
+            </div>
+        }
+    </div>
+</div>
+
+@section Scripts {
+    <script src="https://unpkg.com/html5-qrcode" type="text/javascript"></script>
+    <script>
+        function onScanSuccess(decodedText, decodedResult) {
+            if (decodedText.startsWith("PRODUCT:")) {
+                var pid = decodedText.split(":")[1];
+                window.location.href = '/PurchaseOrders/RestockScan?productId=' + pid;
+            } else if (decodedText.startsWith("RESTOCK:")) {
+                var pid = decodedText.split(":")[1];
+                window.location.href = '/PurchaseOrders/RestockScan?productId=' + pid;
+            }
+        }
+        let html5QrcodeScanner = new Html5QrcodeScanner("reader", { fps: 10, qrbox: {width: 250, height: 250} }, false);
+        html5QrcodeScanner.render(onScanSuccess, (err) => {});
+    </script>
+}

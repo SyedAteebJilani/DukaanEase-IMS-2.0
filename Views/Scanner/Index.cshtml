@@ -1,0 +1,49 @@
+@{
+    ViewData["Title"] = "QR Scanner";
+}
+
+<div class="row justify-content-center">
+    <div class="col-md-8">
+        <h2 class="mb-4">Scan QR Code</h2>
+        <div id="reader" width="600px"></div>
+        <div id="result" class="mt-4 alert" style="display:none;"></div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="https://unpkg.com/html5-qrcode" type="text/javascript"></script>
+    <script>
+        function onScanSuccess(decodedText, decodedResult) {
+            // Stop scanning
+            html5QrcodeScanner.clear();
+            
+            var resultDiv = document.getElementById('result');
+            resultDiv.style.display = 'block';
+            resultDiv.className = 'mt-4 alert alert-success';
+            resultDiv.innerHTML = `<strong>Scanned Code:</strong> ${decodedText}<br/>`;
+
+            // Parse the code
+            if (decodedText.startsWith("PRODUCT:")) {
+                var pid = decodedText.split(":")[1];
+                resultDiv.innerHTML += `<a href="/Products/Edit/${pid}" class="btn btn-primary mt-2">View Product</a>`;
+            } else if (decodedText.startsWith("RECEIPT:")) {
+                // handle receipt
+                 var rid = decodedText.split(":")[1];
+                 resultDiv.innerHTML += `Receipt ID: ${rid}`;
+            } else if (decodedText.startsWith("RESTOCK:")) {
+                var restockPid = decodedText.split(":")[1];
+                resultDiv.innerHTML += `<a href="/PurchaseOrders/RestockScan?productId=${restockPid}" class="btn btn-warning mt-2">Process Restock</a>`;
+            }
+        }
+
+        function onScanFailure(error) {
+            // handle scan failure, usually better to ignore and keep scanning.
+        }
+
+        let html5QrcodeScanner = new Html5QrcodeScanner(
+            "reader",
+            { fps: 10, qrbox: {width: 250, height: 250} },
+            /* verbose= */ false);
+        html5QrcodeScanner.render(onScanSuccess, onScanFailure);
+    </script>
+}

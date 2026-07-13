@@ -1,0 +1,54 @@
+@model IEnumerable<DukaanEase.Models.PurchaseOrder>
+
+@{
+    ViewData["Title"] = "Purchase Orders";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h2>Purchase Orders</h2>
+    <div>
+        <a asp-action="RestockScan" class="btn btn-warning me-2">Scan-to-Receive</a>
+        <a asp-action="Create" class="btn btn-primary">Create New PO</a>
+    </div>
+</div>
+
+<table class="table table-striped">
+    <thead class="table-dark">
+        <tr>
+            <th>PO ID</th>
+            <th>Supplier</th>
+            <th>Date</th>
+            <th>Total Amount</th>
+            <th>Status</th>
+            <th>Actions</th>
+        </tr>
+    </thead>
+    <tbody>
+        @foreach (var item in Model)
+        {
+            <tr>
+                <td>#PO-@item.Id</td>
+                <td>@(item.Supplier?.CompanyName)</td>
+                <td>@item.OrderDate.ToLocalTime().ToString("g")</td>
+                <td>PKR @item.TotalAmount.ToString("N2")</td>
+                <td>
+                    @if (item.Status == DukaanEase.Models.POStatus.Received)
+                    {
+                        <span class="badge bg-success">Received</span>
+                    }
+                    else if (item.Status == DukaanEase.Models.POStatus.PartiallyReceived)
+                    {
+                        <span class="badge bg-warning text-dark">Partially Received</span>
+                    }
+                    else
+                    {
+                        <span class="badge bg-secondary">Pending</span>
+                    }
+                </td>
+                <td>
+                    <a asp-action="Details" asp-route-id="@item.Id" class="btn btn-sm btn-info">Details</a>
+                </td>
+            </tr>
+        }
+    </tbody>
+</table>

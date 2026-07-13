@@ -1,0 +1,20 @@
+# Build results
+[Bb]in/
+[Oo]bj/
+
+# Visual Studio / VS Code settings
+.vs/
+.vscode/
+*.user
+*.lock
+
+# User secrets (Database passwords etc)
+appsettings.Development.json
+
+# Databases
+*.db
+*.sqlite
+
+# OS files
+.DS_Store
+Thumbs.db

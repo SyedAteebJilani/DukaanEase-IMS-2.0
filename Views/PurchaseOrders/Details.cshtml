@@ -1,0 +1,48 @@
+@model DukaanEase.Models.PurchaseOrder
+
+@{
+    ViewData["Title"] = "PO Details";
+}
+
+<h2>Purchase Order #PO-@Model.Id</h2>
+<div class="card mb-4">
+    <div class="card-body">
+        <p><strong>Supplier:</strong> @Model.Supplier?.CompanyName</p>
+        <p><strong>Date:</strong> @Model.OrderDate.ToLocalTime().ToString("g")</p>
+        <p><strong>Status:</strong> @Model.Status</p>
+        <p><strong>Total:</strong> PKR @Model.TotalAmount.ToString("N2")</p>
+    </div>
+</div>
+
+<h4>Items</h4>
+<table class="table table-striped">
+    <thead>
+        <tr>
+            <th>Product</th>
+            <th>Unit Price</th>
+            <th>Ordered Qty</th>
+            <th>Received Qty</th>
+            <th>SubTotal</th>
+        </tr>
+    </thead>
+    <tbody>
+        @foreach (var item in Model.Items)
+        {
+            <tr>
+                <td>@(item.Product?.Name)</td>
+                <td>PKR @item.UnitPrice.ToString("N2")</td>
+                <td>@item.OrderedQuantity</td>
+                <td>
+                    @item.ReceivedQuantity 
+                    @if(item.ReceivedQuantity < item.OrderedQuantity) {
+                        <span class="badge bg-warning">Pending: @(item.OrderedQuantity - item.ReceivedQuantity)</span>
+                    } else {
+                        <span class="badge bg-success">Complete</span>
+                    }
+                </td>
+                <td>PKR @((item.UnitPrice * item.OrderedQuantity).ToString("N2"))</td>
+            </tr>
+        }
+    </tbody>
+</table>
+<a asp-action="Index" class="btn btn-secondary">Back to List</a>

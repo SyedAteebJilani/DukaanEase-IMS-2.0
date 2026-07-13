@@ -1,0 +1,70 @@
+@model DukaanEase.Models.Customer
+
+@{
+    ViewData["Title"] = "Customer Profile";
+}
+
+<div class="row">
+    <div class="col-md-4">
+        <div class="card mb-4">
+            <div class="card-header bg-primary text-white">
+                <h4>@Model.Name</h4>
+            </div>
+            <div class="card-body">
+                <p><strong>Phone:</strong> @Model.Phone</p>
+                <p><strong>Email:</strong> @Model.Email</p>
+                <hr />
+                <p><strong>Total Visits:</strong> @ViewBag.TotalVisits</p>
+                <p><strong>Total Spend:</strong> PKR @ViewBag.TotalSpend.ToString("N2")</p>
+            </div>
+            <div class="card-footer">
+                <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-warning w-100">Edit Profile</a>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-header bg-secondary text-white">
+                <h4>Chronological Purchase History</h4>
+            </div>
+            <div class="card-body">
+                @if (Model.Sales != null && Model.Sales.Any())
+                {
+                    <table class="table table-sm table-striped">
+                        <thead>
+                            <tr>
+                                <th>Date</th>
+                                <th>Cashier</th>
+                                <th>Amount</th>
+                                <th>Receipt</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var sale in Model.Sales)
+                            {
+                                <tr>
+                                    <td>@sale.SaleDate.ToLocalTime().ToString("g")</td>
+                                    <td>@(sale.Cashier?.Username)</td>
+                                    <td>PKR @sale.TotalAmount.ToString("N2")</td>
+                                    <td>
+                                        @if (!string.IsNullOrEmpty(sale.ReceiptQRCodePath))
+                                        {
+                                            <a href="@sale.ReceiptQRCodePath" target="_blank" class="btn btn-sm btn-outline-info">View QR</a>
+                                        }
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                }
+                else
+                {
+                    <p class="text-muted">No purchase history available.</p>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+<a asp-action="Index" class="btn btn-secondary mt-3">Back to List</a>

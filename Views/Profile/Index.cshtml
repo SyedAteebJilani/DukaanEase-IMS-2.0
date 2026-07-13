@@ -1,0 +1,101 @@
+@model DukaanEase.ViewModels.ProfileViewModel
+@{
+    ViewData["Title"] = "My Profile";
+}
+
+<div class="row justify-content-center">
+    <div class="col-md-8">
+        <div class="card border-0 shadow-sm rounded-4">
+            <div class="card-body p-5">
+                <h3 class="fw-bold mb-4">My Profile</h3>
+                
+                @if (TempData["Success"] != null)
+                {
+                    <div class="alert alert-success">@TempData["Success"]</div>
+                }
+
+                <form asp-action="Index" method="post" enctype="multipart/form-data">
+                    <div class="row">
+                        <div class="col-md-4 text-center mb-4 border-end">
+                            @if (!string.IsNullOrEmpty(Model.ProfilePicPath))
+                            {
+                                <img src="@Model.ProfilePicPath" class="img-fluid rounded-circle mb-3 border shadow-sm" style="width: 150px; height: 150px; object-fit: cover;" />
+                            }
+                            else
+                            {
+                                <div class="bg-light rounded-circle d-flex align-items-center justify-content-center mx-auto mb-3 border shadow-sm" style="width: 150px; height: 150px;">
+                                    <i class="bi bi-person text-secondary" style="font-size: 5rem;"></i>
+                                </div>
+                            }
+                            <label class="form-label text-muted small fw-bold">Update Profile Picture</label>
+                            <input type="file" asp-for="ProfilePic" class="form-control form-control-sm" accept="image/*" />
+                        </div>
+                        
+                        <div class="col-md-8 px-4">
+                            <!-- Nav tabs -->
+                            <ul class="nav nav-tabs mb-4" id="profileTabs" role="tablist">
+                                <li class="nav-item" role="presentation">
+                                    <button class="nav-link active fw-bold" id="edit-profile-tab" data-bs-toggle="tab" data-bs-target="#edit-profile" type="button" role="tab" aria-controls="edit-profile" aria-selected="true">Edit Profile</button>
+                                </li>
+                                <li class="nav-item" role="presentation">
+                                    <button class="nav-link fw-bold" id="change-password-tab" data-bs-toggle="tab" data-bs-target="#change-password" type="button" role="tab" aria-controls="change-password" aria-selected="false">Change Password</button>
+                                </li>
+                            </ul>
+
+                            <!-- Tab panes -->
+                            <div class="tab-content" id="profileTabsContent">
+                                <!-- Edit Profile Tab -->
+                                <div class="tab-pane fade show active" id="edit-profile" role="tabpanel" aria-labelledby="edit-profile-tab">
+                                    <h5 class="fw-bold pb-2 mb-3">Basic Info</h5>
+                                    <div class="mb-3">
+                                        <label class="form-label text-muted small fw-bold">Username (Read-only)</label>
+                                        <input asp-for="Username" class="form-control bg-light" readonly />
+                                    </div>
+                                    <div class="mb-3">
+                                        <label class="form-label text-muted small fw-bold">Full Name</label>
+                                        <input asp-for="Name" class="form-control" />
+                                    </div>
+                                    <div class="mb-3">
+                                        <label class="form-label text-muted small fw-bold">Email Address</label>
+                                        <input asp-for="Email" class="form-control" />
+                                    </div>
+
+                                    <h5 class="fw-bold pb-2 mb-3 mt-4">Shop Branding</h5>
+                                    <div class="mb-4">
+                                        <label class="form-label text-muted small fw-bold">Shop Name (Displayed in Sidebar)</label>
+                                        <input asp-for="ShopName" class="form-control" placeholder="e.g. My Super Store" />
+                                    </div>
+
+                                    <button type="submit" class="btn btn-primary px-4 py-2 fw-bold w-100">Save Profile</button>
+                                </div>
+
+                                <!-- Change Password Tab -->
+                                <div class="tab-pane fade" id="change-password" role="tabpanel" aria-labelledby="change-password-tab">
+                                    <div class="alert alert-info small">
+                                        Leave these fields blank if you do not want to change your password.
+                                    </div>
+                                    <div class="mb-3">
+                                        <label class="form-label text-muted small fw-bold">New Password</label>
+                                        <input asp-for="NewPassword" class="form-control" />
+                                    </div>
+                                    <div class="mb-4">
+                                        <label class="form-label text-muted small fw-bold">Confirm New Password</label>
+                                        <input asp-for="ConfirmPassword" class="form-control" />
+                                        <span asp-validation-for="ConfirmPassword" class="text-danger small"></span>
+                                    </div>
+
+                                    <button type="submit" class="btn btn-primary px-4 py-2 fw-bold w-100">Update Password</button>
+                                </div>
+                            </div>
+
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

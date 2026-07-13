@@ -1,0 +1,413 @@
+@{
+    ViewData["Title"] = "Point of Sale";
+    var products = ViewBag.Products as IEnumerable<DukaanEase.Models.Product>;
+}
+
+<div class="row g-4 h-100">
+    <!-- Left Pane: Current Sale (65%) -->
+    <div class="col-lg-8">
+        <div class="bg-white rounded-4 shadow-sm p-4 h-100 d-flex flex-column">
+            <div class="d-flex justify-content-between align-items-center mb-4 border-bottom pb-3">
+                <h4 class="fw-bold mb-0">Current Sale <span class="text-muted fs-6 ms-2 fw-normal" id="receiptNumberPlaceholder">#REC-@DateTime.Now.ToString("MMddyy")</span></h4>
+                <span class="badge bg-info bg-opacity-10 text-info px-3 py-2 rounded-pill"><i class="bi bi-calendar3 me-1"></i> @DateTime.Now.ToString("dd MMM yyyy")</span>
+            </div>
+            
+            <div class="flex-grow-1 overflow-auto pos-cart-container">
+                <table class="table table-borderless align-middle mb-0">
+                    <thead class="text-muted small text-uppercase">
+                        <tr class="border-bottom">
+                            <th width="45%" class="fw-bold">Item</th>
+                            <th width="15%" class="text-center fw-bold">Price</th>
+                            <th width="15%" class="text-center fw-bold">Qty</th>
+                            <th width="15%" class="text-end fw-bold">Total</th>
+                            <th width="10%"></th>
+                        </tr>
+                    </thead>
+                    <tbody id="cartBody">
+                        <!-- Items injected here -->
+                        <tr>
+                            <td colspan="5" class="text-center py-5 text-muted">
+                                <i class="bi bi-cart3 fs-1 d-block mb-3 opacity-50"></i>
+                                No items in cart. Start scanning or adding products.
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+            
+            <div class="mt-4 pt-3 border-top">
+                <div class="d-flex justify-content-between text-muted mb-2 px-2">
+                    <span class="fw-medium">Subtotal</span>
+                    <span class="fw-medium" id="subTotalAmt">PKR 0.00</span>
+                </div>
+                <div class="d-flex justify-content-between align-items-center text-muted mb-2 px-2">
+                    <span class="fw-medium">Discount</span>
+                    <div class="input-group input-group-sm" style="width: 140px;">
+                        <span class="input-group-text bg-light border-end-0">PKR</span>
+                        <input type="number" id="discountInput" class="form-control bg-light border-start-0 text-end" value="0" min="0" oninput="calculateTotal()">
+                    </div>
+                </div>
+                <div class="d-flex justify-content-between text-muted mb-3 px-2">
+                    <span class="fw-medium">Tax (0%)</span>
+                    <span class="fw-medium">PKR 0.00</span>
+                </div>
+                <div class="d-flex justify-content-between align-items-end px-2 mb-4">
+                    <span class="fs-4 fw-bold text-dark">Total</span>
+                    <span class="fs-1 fw-bolder text-primary" id="grandTotal">PKR 0.00</span>
+                </div>
+                
+                <button class="btn btn-primary btn-lg w-100 rounded-3 py-3 fw-bold shadow-sm" onclick="checkout()" id="checkoutBtn" disabled style="font-size: 1.2rem;">
+                    Complete Sale <i class="bi bi-arrow-right ms-2"></i>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Right Pane: Add Item & Scanner (35%) -->
+    <div class="col-lg-4">
+        <div class="bg-white rounded-4 shadow-sm p-4 mb-4">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <h5 class="fw-bold mb-0">Add Item</h5>
+                <button class="btn btn-sm btn-outline-primary rounded-pill px-3" type="button" data-bs-toggle="collapse" data-bs-target="#scannerCollapse" id="startScannerBtn">
+                    <i class="bi bi-qr-code-scan me-1"></i> Scan QR
+                </button>
+            </div>
+            
+            <div class="collapse mb-4" id="scannerCollapse">
+                <div class="p-2 border rounded-3 bg-light text-center" id="scannerWrapper">
+                    <div id="reader" style="width: 100%;"></div>
+                </div>
+            </div>
+            
+            <div class="mb-4">
+                <label class="form-label text-muted small fw-bold text-uppercase">Customer</label>
+                <select id="customerSelect" class="form-select border-0 bg-light">
+                    <option value="">Walk-in Customer</option>
+                    @if (ViewBag.Customers != null)
+                    {
+                        foreach(var c in ViewBag.Customers)
+                        {
+                            <option value="@c.Id">@c.Name (@c.Phone)</option>
+                        }
+                    }
+                </select>
+            </div>
+
+            <div class="mb-4">
+                <label class="form-label text-muted small fw-bold text-uppercase">Product</label>
+                <select id="productSelect" class="form-select border-0 bg-light">
+                    <option value="">Type to search...</option>
+                    @if (products != null)
+                    {
+                        foreach(var p in products)
+                        {
+                            <option value="@p.Id" data-price="@p.SellingPrice" data-stock="@p.StockQuantity" data-name="@p.Name.Replace("'", "\\'")">@p.Name (PKR @p.SellingPrice.ToString("N0"))</option>
+                        }
+                    }
+                </select>
+            </div>
+            
+            <div class="mb-4">
+                <label class="form-label text-muted small fw-bold text-uppercase">Quantity</label>
+                <div class="input-group">
+                    <button class="btn btn-light border text-secondary px-3" type="button" onclick="decrementQty()"><i class="bi bi-dash-lg"></i></button>
+                    <input type="number" id="manualQty" class="form-control text-center bg-light border-0 fw-bold fs-5" value="1" min="1">
+                    <button class="btn btn-light border text-secondary px-3" type="button" onclick="incrementQty()"><i class="bi bi-plus-lg"></i></button>
+                </div>
+            </div>
+            
+            <button class="btn btn-light w-100 py-3 fw-bold rounded-3 text-dark border shadow-sm" onclick="addManualItem()">
+                <i class="bi bi-plus-lg me-2"></i> Add to Receipt
+            </button>
+        </div>
+        
+        <div class="bg-light rounded-4 p-4 border border-warning border-opacity-25 shadow-sm">
+            <div class="d-flex align-items-center mb-2">
+                <span class="fs-4 me-2">💡</span>
+                <h6 class="fw-bold mb-0">Tip</h6>
+            </div>
+            <p class="text-muted small mb-0 ms-4">Click <strong>"Complete Sale"</strong> to finalize the transaction. Stock will be deducted automatically from inventory.</p>
+        </div>
+    </div>
+</div>
+
+<!-- Receipt Modal -->
+<div class="modal fade" id="receiptModal" tabindex="-1" aria-hidden="true" data-bs-backdrop="static">
+    <div class="modal-dialog modal-sm modal-dialog-centered">
+        <div class="modal-content border-0 shadow">
+            <div class="modal-header bg-success text-white border-0">
+                <h5 class="modal-title"><i class="bi bi-check-circle-fill me-2"></i> Sale Complete</h5>
+            </div>
+            <div class="modal-body text-center py-4">
+                <p class="text-muted mb-1">Receipt ID</p>
+                <h4 id="receiptSaleId" class="fw-bold mb-3"></h4>
+                <img id="receiptQrImg" src="" class="img-fluid rounded border p-2 mb-3" style="max-width: 150px;" />
+                <p class="mb-0 text-success fw-bold" id="receiptTotal"></p>
+            </div>
+            <div class="modal-footer border-0 bg-light">
+                <button type="button" class="btn btn-primary w-100 py-2 fw-bold" onclick="resetCart()" data-bs-dismiss="modal">New Sale</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="https://unpkg.com/html5-qrcode" type="text/javascript"></script>
+    <link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet" />
+    <script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
+    <style>
+        .select2-container .select2-selection--single {
+            height: 48px;
+            padding: 8px;
+            background-color: #f8f9fa;
+            border: 0;
+            border-radius: 0.5rem;
+        }
+        .select2-container--default .select2-selection--single .select2-selection__arrow {
+            height: 46px;
+        }
+        /* Custom Cart Row styling */
+        .cart-row {
+            transition: all 0.2s ease;
+        }
+        .cart-row:hover {
+            background-color: #f8f9fa;
+            border-radius: 0.5rem;
+        }
+    </style>
+    <script>
+        let cart = [];
+
+        $(document).ready(function() {
+            $('#productSelect').select2({
+                placeholder: "Type to search product...",
+                width: '100%'
+            });
+            $('#customerSelect').select2({
+                placeholder: "Walk-in Customer",
+                allowClear: true,
+                width: '100%'
+            });
+        });
+
+        function incrementQty() {
+            const input = document.getElementById('manualQty');
+            input.value = parseInt(input.value) + 1;
+        }
+
+        function decrementQty() {
+            const input = document.getElementById('manualQty');
+            if (parseInt(input.value) > 1) {
+                input.value = parseInt(input.value) - 1;
+            }
+        }
+
+        function addManualItem() {
+            const select = document.getElementById('productSelect');
+            const qtyInput = document.getElementById('manualQty');
+            const qty = parseInt(qtyInput.value);
+
+            if (!select.value) {
+                alert("Please select a product first.");
+                return;
+            }
+
+            const option = select.options[select.selectedIndex];
+            const id = parseInt(select.value);
+            const name = option.getAttribute('data-name');
+            const price = parseFloat(option.getAttribute('data-price'));
+            const stock = parseInt(option.getAttribute('data-stock'));
+
+            for (let i=0; i<qty; i++) {
+                // To support optimistic add logic matching the scanner, we loop it
+                addToCartOptimistic(id, name, price, stock, false);
+            }
+            renderCart();
+            
+            // Reset entry form
+            $('#productSelect').val(null).trigger('change');
+            qtyInput.value = 1;
+        }
+
+        function addToCartOptimistic(id, name, price, stock, shouldRender = true) {
+            if (stock <= 0) {
+                alert('Product is out of stock!');
+                return;
+            }
+
+            const existingIndex = cart.findIndex(i => i.id === id);
+            if (existingIndex >= 0) {
+                if (cart[existingIndex].quantity + 1 > stock) {
+                    alert('Cannot add more. Exceeds stock.');
+                } else {
+                    cart[existingIndex].quantity++;
+                }
+            } else {
+                cart.push({ id: id, name: name, price: price, stock: stock, quantity: 1 });
+            }
+            
+            if (shouldRender) renderCart();
+        }
+
+        function renderCart() {
+            const tbody = document.getElementById('cartBody');
+            tbody.innerHTML = '';
+            let grandTotal = 0;
+
+            if (cart.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="5" class="text-center py-5 text-muted"><i class="bi bi-cart3 fs-1 d-block mb-3 opacity-50"></i>No items in cart. Start scanning or adding products.</td></tr>`;
+                document.getElementById('subTotalAmt').innerText = 'PKR 0.00';
+                document.getElementById('grandTotal').innerText = 'PKR 0.00';
+                document.getElementById('checkoutBtn').disabled = true;
+                return;
+            }
+
+            cart.forEach((item, index) => {
+                const subTotal = item.price * item.quantity;
+                grandTotal += subTotal;
+                
+                tbody.innerHTML += `
+                    <tr class="cart-row">
+                        <td>
+                            <div class="fw-bold text-dark text-truncate" style="max-width: 200px;" title="${item.name}">${item.name}</div>
+                        </td>
+                        <td class="text-center align-middle text-muted small fw-medium">
+                            PKR ${item.price.toFixed(2)}
+                        </td>
+                        <td class="text-center align-middle">
+                            <input type="number" class="form-control form-control-sm text-center fw-bold mx-auto border-0 bg-light" style="width: 60px;" value="${item.quantity}" 
+                                   min="1" max="${item.stock}" onchange="updateQty(${index}, this.value)">
+                        </td>
+                        <td class="text-end align-middle fw-bold text-dark">
+                            PKR ${subTotal.toFixed(2)}
+                        </td>
+                        <td class="text-end align-middle">
+                            <button class="btn btn-sm btn-link text-danger text-decoration-none" onclick="removeItem(${index})" title="Remove">
+                                <i class="bi bi-x-lg"></i>
+                            </button>
+                        </td>
+                    </tr>
+                `;
+            });
+
+            document.getElementById('subTotalAmt').innerText = 'PKR ' + grandTotal.toFixed(2);
+            document.getElementById('checkoutBtn').disabled = false;
+            calculateTotal(grandTotal);
+        }
+
+        function calculateTotal(currentSubTotal = null) {
+            if (currentSubTotal === null) {
+                currentSubTotal = cart.reduce((sum, item) => sum + (item.price * item.quantity), 0);
+            }
+            let discount = parseFloat(document.getElementById('discountInput').value) || 0;
+            if (discount < 0) {
+                discount = 0;
+                document.getElementById('discountInput').value = 0;
+            }
+            let finalTotal = currentSubTotal - discount;
+            if (finalTotal < 0) finalTotal = 0;
+            
+            document.getElementById('grandTotal').innerText = 'PKR ' + finalTotal.toFixed(2);
+        }
+
+        function updateQty(index, newQty) {
+            newQty = parseInt(newQty);
+            if (newQty > cart[index].stock) {
+                alert(`Cannot exceed available stock of ${cart[index].stock}`);
+                renderCart();
+                return;
+            }
+            if (newQty < 1) newQty = 1;
+            cart[index].quantity = newQty;
+            renderCart();
+        }
+
+        function removeItem(index) {
+            cart.splice(index, 1);
+            renderCart();
+        }
+
+        // Scanner setup
+        let html5QrcodeScanner = null;
+        document.getElementById('startScannerBtn').addEventListener('click', function() {
+            this.style.display = 'none';
+            
+            const config = {
+                fps: 10,
+                qrbox: { width: 300, height: 150 }, // Rectangular box for 1D barcodes
+                formatsToSupport: [
+                    Html5QrcodeSupportedFormats.QR_CODE,
+                    Html5QrcodeSupportedFormats.UPC_A,
+                    Html5QrcodeSupportedFormats.UPC_E,
+                    Html5QrcodeSupportedFormats.EAN_13,
+                    Html5QrcodeSupportedFormats.EAN_8,
+                    Html5QrcodeSupportedFormats.CODE_128,
+                    Html5QrcodeSupportedFormats.CODE_39
+                ]
+            };
+            html5QrcodeScanner = new Html5QrcodeScanner("reader", config, false);
+            html5QrcodeScanner.render(onScanSuccess, (err) => {});
+        });
+
+        function onScanSuccess(decodedText, decodedResult) {
+            fetchAndAddItemScanner(decodedText);
+            html5QrcodeScanner.pause();
+            setTimeout(() => html5QrcodeScanner.resume(), 2000);
+        }
+        
+        async function fetchAndAddItemScanner(code) {
+            try {
+                const response = await fetch(`/POS/GetProduct?code=${encodeURIComponent(code)}`);
+                if (!response.ok) return;
+                const product = await response.json();
+                addToCartOptimistic(product.id, product.name, product.price, product.stock);
+            } catch (error) {
+                console.error(error);
+            }
+        }
+
+        // Checkout
+        async function checkout() {
+            if (cart.length === 0) return;
+            const btn = document.getElementById('checkoutBtn');
+            btn.disabled = true;
+            btn.innerHTML = `<span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span> Processing...`;
+
+            const customerId = document.getElementById('customerSelect').value;
+            const discountAmt = parseFloat(document.getElementById('discountInput').value) || 0;
+            const payload = {
+                customerId: customerId ? parseInt(customerId) : null,
+                discountAmount: discountAmt,
+                items: cart.map(i => ({ productId: i.id, quantity: i.quantity, unitPrice: i.price }))
+            };
+
+            const response = await fetch('/POS/Checkout', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            });
+
+            const result = await response.json();
+            btn.innerHTML = `Complete Sale <i class="bi bi-arrow-right ms-2"></i>`;
+            
+            if (result.success) {
+                document.getElementById('receiptSaleId').innerText = "#" + result.saleId;
+                document.getElementById('receiptQrImg').src = result.receiptQr;
+                document.getElementById('receiptTotal').innerText = "Total Paid: PKR " + result.total.toFixed(2);
+                
+                var myModal = new bootstrap.Modal(document.getElementById('receiptModal'));
+                myModal.show();
+            } else {
+                alert('Checkout failed: ' + result.message);
+                btn.disabled = false;
+            }
+        }
+
+        function resetCart() {
+            $('#customerSelect').val(null).trigger('change');
+            document.getElementById('discountInput').value = 0;
+            cart = [];
+            renderCart();
+        }
+    </script>
+}

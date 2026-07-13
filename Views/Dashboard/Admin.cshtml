@@ -1,0 +1,395 @@
+@{
+    var fullName = User.FindFirst("FullName")?.Value;
+    if (string.IsNullOrEmpty(fullName)) fullName = User.Identity.Name;
+
+    ViewData["Title"] = "Admin Dashboard";
+    var lowStockProducts = ViewBag.LowStockProducts as IEnumerable<DukaanEase.Models.Product>;
+    var chartLabels = ViewBag.ChartLabels as List<string>;
+    var chartData = ViewBag.ChartData as List<decimal>;
+    var topLabels = ViewBag.TopProductLabels as List<string>;
+    var topData = ViewBag.TopProductData as List<int>;
+    
+    var categoryLabels = ViewBag.CategoryLabels as List<string>;
+    var categoryData = ViewBag.CategoryData as List<decimal>;
+    
+    var currentMonthLog = ViewBag.CurrentMonthSalesLog as IEnumerable<DukaanEase.Models.SaleItem>;
+    var prevMonthLog = ViewBag.PreviousMonthSalesLog as IEnumerable<DukaanEase.Models.SaleItem>;
+}
+
+<!-- Header with Actions -->
+<div class="d-flex justify-content-between align-items-center mb-4 pb-2 border-bottom">
+    <div>
+        <h2 class="mb-0 fw-bold text-dark">Assalamulaikum @fullName</h2>
+        <div class="text-muted small"><i class="bi bi-calendar3"></i> @DateTime.Now.ToString("MMMM dd, yyyy")</div>
+    </div>
+    <div class="d-flex gap-2">
+        <a href="/PurchaseOrders" class="btn btn-outline-secondary fw-bold rounded-3 d-flex align-items-center"><i class="bi bi-cart me-2"></i> Restock</a>
+        <a href="/Products/Create" class="btn btn-primary fw-bold rounded-3 d-flex align-items-center"><i class="bi bi-plus-lg me-2"></i> Add Item</a>
+    </div>
+</div>
+
+<!-- Row 1: KPI Cards -->
+<div class="row g-4 mb-4">
+    <div class="col-12 col-md-6 col-lg-3">
+        <div class="card card-hover h-100 bg-white shadow-sm border-0 border-top border-4 border-primary">
+            <div class="card-body p-4 position-relative">
+                <div class="text-muted text-uppercase fw-bold mb-2" style="font-size:0.75rem; letter-spacing: 1px;">Today's Sales</div>
+                <h3 class="kpi-value mb-1 fw-bold text-dark">@($"PKR {ViewBag.TodaySales:N0}")</h3>
+                <div class="text-muted" style="font-size:0.8rem;">Updated just now</div>
+                <i class="bi bi-currency-dollar position-absolute top-0 end-0 m-3 text-primary" style="font-size: 1.5rem; opacity: 0.2;"></i>
+            </div>
+        </div>
+    </div>
+    <div class="col-12 col-md-6 col-lg-3">
+        <div class="card card-hover h-100 bg-white shadow-sm border-0 border-top border-4 border-success">
+            <div class="card-body p-4 position-relative">
+                <div class="text-muted text-uppercase fw-bold mb-2" style="font-size:0.75rem; letter-spacing: 1px;">Monthly Revenue</div>
+                <h3 class="kpi-value mb-1 fw-bold text-dark">@($"PKR {ViewBag.MonthlyRevenue:N0}")</h3>
+                <div class="text-muted" style="font-size:0.8rem;">This Month</div>
+                <i class="bi bi-graph-up position-absolute top-0 end-0 m-3 text-success" style="font-size: 1.5rem; opacity: 0.2;"></i>
+            </div>
+        </div>
+    </div>
+    <div class="col-12 col-md-6 col-lg-3">
+        <div class="card card-hover h-100 bg-white shadow-sm border-0 border-top border-4 border-info">
+            <div class="card-body p-4 position-relative">
+                <div class="text-muted text-uppercase fw-bold mb-2" style="font-size:0.75rem; letter-spacing: 1px;">Est. Profit</div>
+                <h3 class="kpi-value mb-1 fw-bold text-dark">@($"PKR {ViewBag.EstimatedProfit:N0}")</h3>
+                <div class="text-muted" style="font-size:0.8rem;">This Month</div>
+                <i class="bi bi-wallet2 position-absolute top-0 end-0 m-3 text-info" style="font-size: 1.5rem; opacity: 0.2;"></i>
+            </div>
+        </div>
+    </div>
+    <div class="col-12 col-md-6 col-lg-3">
+        <div class="card card-hover h-100 bg-white shadow-sm border-0 border-top border-4 border-secondary">
+            <div class="card-body p-4 position-relative">
+                <div class="text-muted text-uppercase fw-bold mb-2" style="font-size:0.75rem; letter-spacing: 1px;">Asset Value</div>
+                <h3 class="kpi-value mb-1 fw-bold text-dark">@($"PKR {ViewBag.TotalAssetValue:N0}")</h3>
+                <div class="text-muted" style="font-size:0.8rem;">Current Inventory</div>
+                <i class="bi bi-box-seam position-absolute top-0 end-0 m-3 text-secondary" style="font-size: 1.5rem; opacity: 0.2;"></i>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Row 2: Primary Analytics -->
+<div class="row g-4 mb-4">
+    <!-- Line Chart -->
+    <div class="col-md-8">
+        <div class="card h-100 border-0 shadow-sm p-3">
+            <div class="card-header border-0 bg-transparent d-flex justify-content-between align-items-center pb-0">
+                <h6 class="mb-0 fw-bold text-dark">Sales Trend</h6>
+                <div>
+                    <button type="button" class="btn btn-sm btn-primary rounded-pill px-3 py-1 fw-medium me-1 shadow-sm trend-btn" data-days="7">7 Days</button>
+                    <button type="button" class="btn btn-sm btn-light text-muted border rounded-pill px-3 py-1 fw-medium shadow-sm trend-btn" data-days="30">30 Days</button>
+                </div>
+            </div>
+            <div class="card-body px-3 pb-3 pt-3">
+                <canvas id="salesChart" style="max-height: 260px;"></canvas>
+            </div>
+        </div>
+    </div>
+    <!-- Bar Chart -->
+    <div class="col-md-4">
+        <div class="card h-100 border-0 shadow-sm p-3">
+            <div class="card-header border-0 bg-transparent pb-0">
+                <h6 class="mb-0 fw-bold text-dark">Top Products</h6>
+            </div>
+            <div class="card-body px-3 pb-3 pt-3">
+                <canvas id="topProductsChart" style="max-height: 260px;"></canvas>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Row 3: Secondary Analytics & Alerts -->
+<div class="row g-4 mb-4">
+    <!-- Donut Chart -->
+    <div class="col-md-6">
+        <div class="card h-100 border-0 shadow-sm p-3">
+            <div class="card-header border-0 bg-transparent pb-0">
+                <h6 class="mb-0 fw-bold text-dark">Sales by Category</h6>
+            </div>
+            <div class="card-body px-3 pb-3 pt-3 d-flex align-items-center justify-content-center">
+                <div style="width: 45%; max-height: 230px;">
+                    <canvas id="categoryChart"></canvas>
+                </div>
+                <div id="categoryLegend" class="ms-4 flex-grow-1">
+                    <!-- Legend generated via JS -->
+                </div>
+            </div>
+        </div>
+    </div>
+    <!-- Critical Stock -->
+    <div class="col-md-6">
+        <div class="card h-100 border-0 shadow-sm p-3">
+            <div class="card-header border-0 bg-transparent d-flex align-items-center pb-3 border-bottom">
+                <i class="bi bi-exclamation-triangle-fill text-danger me-2 fs-5"></i>
+                <h6 class="mb-0 fw-bold text-danger">Critical Stock</h6>
+            </div>
+            <div class="card-body p-0 overflow-auto" style="max-height: 240px;">
+                @if (lowStockProducts != null && lowStockProducts.Any())
+                {
+                    <ul class="list-group list-group-flush">
+                        @foreach (var item in lowStockProducts)
+                        {
+                            <li class="list-group-item d-flex justify-content-between align-items-center px-4 py-3 border-light">
+                                <span class="fw-medium text-dark">@item.Name <span class="text-muted ms-2 small">@item.CompanyBrand</span></span>
+                                <span class="fw-bold text-danger">@item.StockQuantity Left</span>
+                            </li>
+                        }
+                    </ul>
+                }
+                else
+                {
+                    <div class="p-5 text-center text-muted fw-medium">
+                        <i class="bi bi-check-circle fs-3 d-block mb-2 text-success"></i>
+                        Inventory levels look healthy.
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Row 4: Data Logs -->
+<div class="row g-4 mb-4">
+    <!-- Current Month Log -->
+    <div class="col-md-6">
+        <div class="card h-100 border-0 shadow-sm p-2">
+            <div class="card-header border-0 bg-transparent pb-2 border-bottom">
+                <h6 class="mb-0 fw-bold text-dark">Sales Log: Current Month</h6>
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-minimal mb-0">
+                        <thead>
+                            <tr>
+                                <th class="text-muted fw-normal ps-4 border-0">Date</th>
+                                <th class="text-muted fw-normal border-0">Product</th>
+                                <th class="text-muted fw-normal text-center border-0">Qty</th>
+                                <th class="text-muted fw-normal text-end pe-4 border-0">Total Value</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @if(currentMonthLog != null && currentMonthLog.Any()) {
+                                foreach(var i in currentMonthLog) {
+                                    <tr>
+                                        <td class="text-muted ps-4 small" style="white-space: nowrap;">@i.Sale.SaleDate.ToString("MMM dd")</td>
+                                        <td class="fw-medium text-dark">@i.Product.Name</td>
+                                        <td class="text-center text-muted">x@i.Quantity</td>
+                                        <td class="text-end fw-bold numeric-data pe-4">@($"PKR {(i.Quantity * i.UnitPrice):N0}")</td>
+                                    </tr>
+                                }
+                            } else {
+                                <tr><td colspan="4" class="text-center p-4 text-muted border-0">No recent sales.</td></tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Previous Month Log -->
+    <div class="col-md-6">
+        <div class="card h-100 border-0 shadow-sm p-2">
+            <div class="card-header border-0 bg-transparent pb-2 border-bottom">
+                <h6 class="mb-0 fw-bold text-dark">Sales Log: Previous Month</h6>
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-minimal mb-0">
+                        <thead>
+                            <tr>
+                                <th class="text-muted fw-normal ps-4 border-0">Date</th>
+                                <th class="text-muted fw-normal border-0">Product</th>
+                                <th class="text-muted fw-normal text-center border-0">Qty</th>
+                                <th class="text-muted fw-normal text-end pe-4 border-0">Total Value</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @if(prevMonthLog != null && prevMonthLog.Any()) {
+                                foreach(var i in prevMonthLog) {
+                                    <tr>
+                                        <td class="text-muted ps-4 small" style="white-space: nowrap;">@i.Sale.SaleDate.ToString("MMM dd")</td>
+                                        <td class="fw-medium text-dark">@i.Product.Name</td>
+                                        <td class="text-center text-muted">x@i.Quantity</td>
+                                        <td class="text-end fw-bold numeric-data pe-4">@($"PKR {(i.Quantity * i.UnitPrice):N0}")</td>
+                                    </tr>
+                                }
+                            } else {
+                                <tr><td colspan="4" class="text-center p-4 text-muted border-0">No sales in previous month.</td></tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script>
+        // Data Payloads
+        const labelsSales = @Html.Raw(Json.Serialize(chartLabels ?? new List<string>()));
+        const dataSales = @Html.Raw(Json.Serialize(chartData ?? new List<decimal>()));
+        const labelsTop = @Html.Raw(Json.Serialize(topLabels ?? new List<string>()));
+        const dataTop = @Html.Raw(Json.Serialize(topData ?? new List<int>()));
+        const labelsCat = @Html.Raw(Json.Serialize(categoryLabels ?? new List<string>()));
+        const dataCat = @Html.Raw(Json.Serialize(categoryData ?? new List<decimal>()));
+
+        // --- Sales Trend Line Chart ---
+        const salesCtx = document.getElementById('salesChart').getContext('2d');
+        let gradientSales = salesCtx.createLinearGradient(0, 0, 0, 300);
+        gradientSales.addColorStop(0, 'rgba(59, 130, 246, 0.4)'); // Blue
+        gradientSales.addColorStop(1, 'rgba(59, 130, 246, 0.0)');
+
+        const salesChart = new Chart(salesCtx, {
+            type: 'line',
+            data: {
+                labels: labelsSales,
+                datasets: [{
+                    label: 'Sales (PKR)',
+                    data: dataSales,
+                    borderColor: '#3b82f6',
+                    backgroundColor: gradientSales,
+                    tension: 0.4, // Smooth curve
+                    fill: true,
+                    borderWidth: 3,
+                    pointBackgroundColor: '#ffffff',
+                    pointBorderColor: '#3b82f6',
+                    pointBorderWidth: 2,
+                    pointRadius: 4,
+                    pointHoverRadius: 6
+                }]
+            },
+            options: { 
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { display: false },
+                    tooltip: {
+                        backgroundColor: '#1e293b',
+                        padding: 12,
+                        titleFont: { family: 'Inter', size: 13 },
+                        bodyFont: { family: 'Roboto Mono', size: 14, weight: 'bold' },
+                        displayColors: false
+                    }
+                },
+                scales: {
+                    x: { grid: { display: false } },
+                    y: { 
+                        grid: { display: false }, // Completely hide Y grid lines for minimal look
+                        beginAtZero: true,
+                        border: { display: false },
+                        ticks: { display: false } // Hide left numbers
+                    }
+                }
+            }
+        });
+
+        // AJAX handling for Sales Trend buttons
+        const trendButtons = document.querySelectorAll('.trend-btn');
+        trendButtons.forEach(btn => {
+            btn.addEventListener('click', async function() {
+                // Update active state styles
+                trendButtons.forEach(b => {
+                    b.classList.remove('btn-primary', 'text-white');
+                    b.classList.add('btn-light', 'text-muted', 'border');
+                });
+                this.classList.add('btn-primary', 'text-white');
+                this.classList.remove('btn-light', 'text-muted', 'border');
+
+                const days = this.getAttribute('data-days');
+                try {
+                    const response = await fetch(`/Dashboard/GetSalesTrend?days=${days}`);
+                    const json = await response.json();
+                    
+                    salesChart.data.labels = json.labels;
+                    salesChart.data.datasets[0].data = json.data;
+                    salesChart.update();
+                } catch(err) {
+                    console.error("Error fetching trend data", err);
+                }
+            });
+        });
+
+        // --- Top Products Horizontal Bar Chart ---
+        const topCtx = document.getElementById('topProductsChart').getContext('2d');
+        new Chart(topCtx, {
+            type: 'bar',
+            data: {
+                labels: labelsTop,
+                datasets: [{
+                    label: 'Units Sold',
+                    data: dataTop,
+                    backgroundColor: '#10b981', // Emerald
+                    borderRadius: 8,
+                    barThickness: 20
+                }]
+            },
+            options: { 
+                responsive: true, 
+                maintainAspectRatio: false,
+                indexAxis: 'y',
+                plugins: { 
+                    legend: { display: false },
+                    tooltip: { backgroundColor: '#1e293b', bodyFont: { family: 'Inter' } }
+                },
+                scales: {
+                    x: { display: false, grid: { display: false } }, // Completely hide X
+                    y: { grid: { display: false }, border: { display: false } }
+                }
+            }
+        });
+
+        // --- Category Donut Chart ---
+        const colors = ['#3b82f6', '#10b981', '#f59e0b', '#8b5cf6', '#ec4899'];
+        const catCtx = document.getElementById('categoryChart').getContext('2d');
+        
+        if (labelsCat && labelsCat.length > 0) {
+            new Chart(catCtx, {
+                type: 'doughnut',
+                data: {
+                    labels: labelsCat,
+                    datasets: [{
+                        data: dataCat,
+                        backgroundColor: colors,
+                        borderWidth: 0,
+                        hoverOffset: 4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    cutout: '80%', // Thin ring
+                    plugins: { legend: { display: false } }
+                }
+            });
+
+            // Generate Custom Legend
+            const legendContainer = document.getElementById('categoryLegend');
+            let legendHTML = '<ul class="list-unstyled mb-0 w-100">';
+            labelsCat.forEach((label, index) => {
+                let color = colors[index % colors.length];
+                let val = dataCat[index];
+                let formatted = val.toLocaleString('en-US');
+                legendHTML += `
+                    <li class="d-flex align-items-center justify-content-between mb-3">
+                        <div class="d-flex align-items-center">
+                            <span style="display:inline-block; width:10px; height:10px; background-color:${color}; border-radius:50%; margin-right:12px;"></span>
+                            <span class="text-muted small fw-medium text-truncate" style="max-width: 120px;">${label}</span>
+                        </div>
+                        <span class="fw-bold small numeric-data text-dark">PKR ${formatted}</span>
+                    </li>
+                `;
+            });
+            legendHTML += '</ul>';
+            legendContainer.innerHTML = legendHTML;
+        } else {
+            document.getElementById('categoryLegend').innerHTML = '<span class="text-muted small">No data available</span>';
+        }
+    </script>
+}

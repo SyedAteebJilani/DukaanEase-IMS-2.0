@@ -1,0 +1,27 @@
+@{
+    var fullName = User.FindFirst("FullName")?.Value;
+    if (string.IsNullOrEmpty(fullName)) fullName = User.Identity.Name;
+
+    ViewData["Title"] = "Cashier Dashboard";
+}
+
+<div class="row mt-5 justify-content-center text-center">
+    <div class="col-md-6">
+        <h1>Assalamulaikum @fullName</h1>
+        <p class="lead mt-3">Select an action to begin:</p>
+        
+        <div class="mt-5">
+            <a href="/POS" class="btn btn-success btn-lg mx-2 p-4">
+                <h2><i class="bi bi-cart"></i> Go to POS</h2>
+            </a>
+            
+            <a href="/Customers" class="btn btn-info btn-lg mx-2 p-4">
+                <h2><i class="bi bi-people"></i> Customers</h2>
+            </a>
+            
+            <a href="/Products" class="btn btn-primary btn-lg mx-2 p-4 mt-3">
+                <h2><i class="bi bi-box"></i> Products Info</h2>
+            </a>
+        </div>
+    </div>
+</div>

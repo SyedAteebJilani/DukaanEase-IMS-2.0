@@ -1,0 +1,120 @@
+@{
+    ViewData["Title"] = "Create Purchase Order";
+    var products = ViewBag.Products as IEnumerable<DukaanEase.Models.Product>;
+}
+
+<h2>Create Purchase Order</h2>
+
+<div class="row">
+    <div class="col-md-4 mb-3">
+        <label class="form-label">Select Supplier</label>
+        <select id="supplierSelect" class="form-select" asp-items="ViewBag.Suppliers">
+            <option value="">-- Select Supplier --</option>
+        </select>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-md-12">
+        <h4>Add Items</h4>
+        <div class="input-group mb-3">
+            <select id="productSelect" class="form-select">
+                <option value="">-- Select Product --</option>
+                @if(products != null) {
+                    @foreach (var p in ViewBag.Products)
+                    {
+                        <option value="@p.Id" data-price="@p.BuyingPrice">@p.Name (Buying Price: PKR @p.BuyingPrice.ToString("N2"))</option>
+                    }
+                }
+            </select>
+            <input type="number" id="qtyInput" class="form-control" placeholder="Qty" min="1" value="1" style="max-width: 100px;">
+            <button class="btn btn-primary" type="button" onclick="addItem()">Add to PO</button>
+        </div>
+        
+        <table class="table" id="poTable">
+            <thead>
+                <tr>
+                    <th>Product</th>
+                    <th>Unit Price</th>
+                    <th>Quantity</th>
+                    <th>SubTotal</th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody id="poBody">
+            </tbody>
+        </table>
+        
+        <button class="btn btn-success" onclick="savePO()">Save Purchase Order</button>
+        <a asp-action="Index" class="btn btn-secondary">Cancel</a>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        let items = [];
+
+        function addItem() {
+            var sel = document.getElementById('productSelect');
+            if (!sel.value) return;
+            var opt = sel.options[sel.selectedIndex];
+            var pid = parseInt(sel.value);
+            var pname = opt.text.split(' (')[0];
+            var price = parseFloat(opt.getAttribute('data-price'));
+            var qty = parseInt(document.getElementById('qtyInput').value);
+
+            if (qty < 1) return;
+
+            items.push({
+                productId: pid,
+                name: pname,
+                unitPrice: price,
+                quantity: qty
+            });
+            render();
+        }
+
+        function removeItem(index) {
+            items.splice(index, 1);
+            render();
+        }
+
+        function render() {
+            var tbody = document.getElementById('poBody');
+            tbody.innerHTML = '';
+            items.forEach((item, index) => {
+                var sub = item.unitPrice * item.quantity;
+                tbody.innerHTML += `<tr>
+                    <td>${item.name}</td>
+                    <td>$${item.unitPrice.toFixed(2)}</td>
+                    <td>${item.quantity}</td>
+                    <td>$${sub.toFixed(2)}</td>
+                    <td><button class="btn btn-sm btn-danger" onclick="removeItem(${index})">X</button></td>
+                </tr>`;
+            });
+        }
+
+        async function savePO() {
+            var suppId = document.getElementById('supplierSelect').value;
+            if (!suppId) { alert("Select a supplier."); return; }
+            if (items.length === 0) { alert("Add at least one item."); return; }
+
+            const payload = {
+                supplierId: parseInt(suppId),
+                items: items
+            };
+
+            const response = await fetch('/PurchaseOrders/Create', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            });
+
+            if (response.ok) {
+                window.location.href = '/PurchaseOrders';
+            } else {
+                alert('Failed to save PO.');
+            }
+        }
+    </script>
+}

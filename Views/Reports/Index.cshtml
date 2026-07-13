@@ -1,0 +1,31 @@
+@{
+    ViewData["Title"] = "Reports Hub";
+}
+
+<h2 class="mb-4">Reports Hub</h2>
+
+<div class="row">
+    <div class="col-md-4">
+        <div class="card mb-4">
+            <div class="card-header bg-primary text-white">
+                <h4>Sales Report</h4>
+            </div>
+            <div class="card-body">
+                <p>View detailed sales transactions with date filters and export to Excel.</p>
+                <a asp-action="SalesReport" class="btn btn-primary">Generate Report</a>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-4">
+        <div class="card mb-4">
+            <div class="card-header bg-success text-white">
+                <h4>Inventory Valuation</h4>
+            </div>
+            <div class="card-body">
+                <p>Calculate the total asset value of current stock holdings.</p>
+                <a asp-action="InventoryValuation" class="btn btn-success">Generate Report</a>
+            </div>
+        </div>
+    </div>
+</div>
